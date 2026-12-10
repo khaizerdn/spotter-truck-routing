@@ -1,0 +1,108 @@
+html,
+body {
+  background: #0a0b0d;
+}
+
+/* Satellite imagery (sharp layer + blurry backdrop) is darkened as one group by
+   dimming its pane over the near-black map background. A CSS filter looks similar
+   but is re-applied to every tile on every zoom frame. */
+.leaflet-tile-pane {
+  opacity: 0.5;
+}
+
+.leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Dark popups and tooltips to match the panels. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: rgba(20, 21, 24, 0.94);
+  color: #eceef1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+}
+.leaflet-popup-content {
+  margin: 14px 16px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: rgba(236, 238, 241, 0.5);
+  top: 6px;
+  right: 6px;
+}
+.leaflet-tooltip {
+  background: rgba(20, 21, 24, 0.94);
+  color: #eceef1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.leaflet-tooltip-top:before {
+  border-top-color: rgba(20, 21, 24, 0.94);
+}
+
+.leaflet-control-attribution.leaflet-control {
+  background: rgba(10, 11, 13, 0.6);
+  color: rgba(236, 238, 241, 0.45);
+  font-size: 10px;
+}
+.leaflet-control-attribution a {
+  color: rgba(236, 238, 241, 0.6);
+}
+
+/* Route label pills on the map ("B · 17h 39m"). */
+.route-label-anchor {
+  background: none;
+  border: 0;
+}
+.route-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(16, 17, 20, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  color: #eceef1;
+  font: 500 12.5px/1 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 150ms, transform 150ms;
+}
+.route-label:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+.route-label b {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+}
+.route-label .rec {
+  width: 6px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: #34d399;
+}
+.route-label.is-selected {
+  background: #f5f6f7;
+  border-color: transparent;
+  color: #0a0b0d;
+}
+.route-label.is-selected b {
+  background: #0a0b0d;
+  color: #ffffff;
+}

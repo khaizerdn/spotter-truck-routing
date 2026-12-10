@@ -1,0 +1,31 @@
+[project]
+name = "truck-routing-api"
+version = "0.1.0"
+description = "Weather-aware truck routing API (Django + DRF)"
+authors = [
+    { name = "Khaizer D. Noguera" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1.4",
+    "django-cors-headers>=4.9.0",
+    "djangorestframework>=3.18.3",
+    "gunicorn>=27.0.1",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "whitenoise>=6.12.0",
+]
+
+
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py", "tests.py"]
+# WhiteNoise warns that collectstatic has not run; irrelevant in tests.
+filterwarnings = ["ignore:No directory at:UserWarning"]
