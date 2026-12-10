@@ -25,7 +25,8 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/ ./
 COPY --from=web /web/dist ./web
-RUN uv run --no-sync python manage.py collectstatic --noinput
+# collectstatic only copies files; a throwaway key satisfies the settings check at build time.
+RUN DJANGO_SECRET_KEY=build-only uv run --no-sync python manage.py collectstatic --noinput
 
 # One process, a few threads: the in-memory cache is shared by all requests.
 CMD uv run --no-sync gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 60

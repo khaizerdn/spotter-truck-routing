@@ -1,0 +1,16 @@
+# Render Blueprint: one free Docker web service (Django serves the API and the React app).
+# Create it from the Render dashboard: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: spotter-truck-routing
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      # Render asks for this when the Blueprint is created; it is never stored in the repo.
+      - key: ORS_API_KEY
+        sync: false
+      # Render generates a random value once.
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
