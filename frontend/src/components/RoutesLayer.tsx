@@ -14,7 +14,7 @@ interface Props {
   onSelect: (id: string) => void
 }
 
-const ALT_LINE = '#9aa1ab'
+const ALT_LINE = '#c3c8cf'
 const ALT_HOVER = '#eceef1'
 const ROUND = { lineCap: 'round', lineJoin: 'round' } as const
 
@@ -76,11 +76,11 @@ function AlternateRoute({ route, onSelect }: { route: RouteOption; onSelect: (id
   return (
     <Polyline
       positions={route.geometry}
-      pathOptions={{ ...ROUND, color: ALT_LINE, weight: 2.5, opacity: 0.4 }}
+      pathOptions={{ ...ROUND, color: ALT_LINE, weight: 3, opacity: 0.65 }}
       eventHandlers={{
         click: () => onSelect(route.id),
-        mouseover: (e) => (e.target as L.Polyline).setStyle({ color: ALT_HOVER, opacity: 0.8 }),
-        mouseout: (e) => (e.target as L.Polyline).setStyle({ color: ALT_LINE, opacity: 0.4 }),
+        mouseover: (e) => (e.target as L.Polyline).setStyle({ color: ALT_HOVER, opacity: 0.95 }),
+        mouseout: (e) => (e.target as L.Polyline).setStyle({ color: ALT_LINE, opacity: 0.65 }),
       }}
     />
   )
