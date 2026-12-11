@@ -4,7 +4,7 @@ A React + Django web app that helps a truck driver choose the safest of three
 routes, using the forecast weather where the truck will be **when it gets there**,
 the load weight, and travel time.
 
-- **Live app:** _added after deploy_
+- **Live app:** https://spotter-truck-routing-0k7y.onrender.com (free Render instance: the first visit after it has been idle takes about 50 seconds to wake up)
 - **Walkthrough (Loom):** _added after recording_
 
 ## What it does
