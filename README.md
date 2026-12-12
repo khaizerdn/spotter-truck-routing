@@ -5,7 +5,7 @@ routes, using the forecast weather where the truck will be **when it gets there*
 the load weight, and travel time.
 
 - **Live app:** https://spotter-truck-routing-0k7y.onrender.com (free Render instance: the first visit after it has been idle takes about 50 seconds to wake up)
-- **Walkthrough (Loom):** _added after recording_
+- **Walkthrough (Loom):** https://www.loom.com/share/87275ee9ce414ce38249db1ce214b840
 
 ## What it does
 
