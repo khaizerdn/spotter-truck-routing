@@ -158,6 +158,14 @@ CORS_ALLOWED_ORIGINS = [o for o in os.environ.get('CORS_ALLOWED_ORIGINS', 'http:
 # Third-party API keys (set in .env; never commit real keys).
 ORS_API_KEY = os.environ.get('ORS_API_KEY', '')
 
+# Where forecasts come from. "auto": the server calls Open-Meteo and, if it is
+# refused (shared hosting IPs hit the free per-IP limit), asks the browser to
+# fetch them instead. "browser": always ask the browser (skips the server call).
+WEATHER_SOURCE = os.environ.get('WEATHER_SOURCE', 'auto')
+
+# Browser-fetched forecasts are posted back with the trip (a few hundred KB).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
 # In-process cache for third-party API results (weather, routes, place search).
 CACHES = {
     'default': {

@@ -134,8 +134,21 @@ the brief's numbers.
 
 Results are cached in memory: routes for 1 h, weather for 30 min, place
 search for 24 h. Changing the spacing re-uses the cached routes, and most of
-the weather comes from the cache too. If a provider's rate limit is reached,
-the app says so and asks the user to wait a minute.
+the weather comes from the cache too.
+
+**Weather from the browser when the server is refused.** Open-Meteo's free
+tier limits requests per IP address, and hosting platforms (Render included)
+share outgoing addresses between many apps, so the server can be refused even
+when this app has made only a few calls. When that happens, `/api/routes/`
+answers `{"needs_weather": {points, start, end, query}}` instead of failing.
+The browser fetches exactly those points from Open-Meteo from the visitor's
+own address (Open-Meteo allows cross-origin requests), then posts the same trip
+again with the raw forecasts. The server validates them (shape, size, value
+ranges, and that they cover the trip's hours) and runs the same risk rules and
+ranking. Forecasts sent by a browser are used for that request only and never
+stored in the shared cache, so one visitor cannot change another's results.
+The browser keeps what it fetched in memory, so a spacing change only fetches
+new points. `WEATHER_SOURCE=browser` skips the server attempt entirely.
 
 ### Assumptions and limits
 
@@ -183,6 +196,7 @@ Set these environment variables:
 - `DJANGO_SECRET_KEY`
 - `DJANGO_ALLOWED_HOSTS` (the app's host name)
 - optionally `CSRF_TRUSTED_ORIGINS`
+- optionally `WEATHER_SOURCE`: `auto` (default) or `browser` (see "Weather from the browser" above)
 
 ```sh
 docker build -t truck-routing .

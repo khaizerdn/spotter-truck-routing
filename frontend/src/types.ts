@@ -89,3 +89,20 @@ export interface TripInput {
   load_lb: number
   spacing_mi: 10 | 25 | 50
 }
+
+/** The server could not get forecasts itself: fetch these from Open-Meteo in the browser. */
+export interface NeedsWeather {
+  points: [number, number][]
+  start: string
+  end: string
+  /** Open-Meteo query parameters (variables, units, hours), without the locations. */
+  query: Record<string, string>
+}
+
+/** Forecasts fetched by the browser, posted back with the same trip. */
+export interface WeatherUpload {
+  start: string
+  end: string
+  points: [number, number][]
+  hourly: Record<string, (number | null)[]>[]
+}

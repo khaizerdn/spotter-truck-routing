@@ -99,3 +99,103 @@ def test_rejects_departure_beyond_forecast_range():
 
 def test_geocode_short_query_returns_nothing():
     assert Client().get("/api/geocode/?q=da").json() == {"results": []}
+
+
+# ---- Browser-fetched weather (server refused by Open-Meteo) -------------------
+
+
+@pytest.fixture
+def server_refused(monkeypatch):
+    """Open-Meteo answers the server with 429, as on shared hosting IPs."""
+
+    def refuse(points, start, end):
+        raise open_meteo.RateLimited()
+
+    monkeypatch.setattr(open_meteo, "_fetch_chunk", refuse)
+
+
+def browser_weather(needs, gust=10.0):
+    """What the browser posts back: Open-Meteo `hourly` objects for each point."""
+    start = datetime.fromisoformat(needs["start"].replace("Z", "+00:00"))
+    end = datetime.fromisoformat(needs["end"].replace("Z", "+00:00"))
+    hours = int((end - start) / timedelta(hours=1)) + 1
+    hourly = {
+        "wind_speed_10m": [gust * 0.6] * hours,
+        "wind_gusts_10m": [gust] * hours,
+        "rain": [0.0] * hours,
+        "showers": [None] * hours,  # Open-Meteo sends nulls; treated as 0
+        "snowfall": [0.0] * hours,
+    }
+    return {"start": needs["start"], "end": needs["end"], "points": needs["points"], "hourly": [hourly] * len(needs["points"])}
+
+
+def test_asks_the_browser_for_weather_when_the_server_is_refused(server_refused):
+    resp = post()
+    assert resp.status_code == 200
+    needs = resp.json()["needs_weather"]
+    assert len(needs["points"]) > 50
+    assert needs["query"]["hourly"] == open_meteo.HOURLY_VARS
+    assert needs["query"]["start_hour"].endswith(":00")
+
+
+def test_plans_with_browser_weather(server_refused):
+    needs = post().json()["needs_weather"]
+    resp = post(weather=browser_weather(needs, gust=50.0))
+    assert resp.status_code == 200
+    data = resp.json()
+    assert {r["id"] for r in data["routes"]} == {"A", "B", "C"}
+    # 50 mph gusts everywhere at 35,000 lb: every checkpoint is No Travel.
+    assert all(cp["level"] == "No Travel" for r in data["routes"] for cp in r["checkpoints"])
+    assert data["recommendation"]["all_routes_unsafe"]
+
+
+def test_browser_weather_is_not_shared_with_other_requests(server_refused):
+    needs = post().json()["needs_weather"]
+    assert post(weather=browser_weather(needs)).status_code == 200
+    # A request without forecasts must not reuse what another browser sent.
+    assert "needs_weather" in post().json()
+
+
+def test_browser_mode_skips_the_server_call(settings, monkeypatch):
+    settings.WEATHER_SOURCE = "browser"
+
+    def must_not_call(*args):
+        raise AssertionError("server fetched weather in browser mode")
+
+    monkeypatch.setattr(open_meteo, "_fetch_chunk", must_not_call)
+    assert "needs_weather" in post().json()
+
+
+def test_rejects_browser_weather_for_other_hours(server_refused):
+    needs = post().json()["needs_weather"]
+    shifted = browser_weather(needs)  # same points, but one hour later than this trip needs
+    shifted["start"] = (datetime.fromisoformat(needs["start"].replace("Z", "+00:00")) + timedelta(hours=1)).isoformat()
+    shifted["end"] = (datetime.fromisoformat(needs["end"].replace("Z", "+00:00")) + timedelta(hours=1)).isoformat()
+    assert post(weather=shifted).status_code == 409
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [
+        lambda w: w["hourly"][0].update(wind_gusts_10m=[1e9] * len(w["hourly"][0]["rain"])),  # out of range
+        lambda w: w["hourly"][0].update(rain=[0.0]),  # wrong length
+        lambda w: w["hourly"][0].pop("snowfall"),  # missing variable
+        lambda w: w["points"].pop(),  # points/hourly length differ
+        lambda w: w.update(start="yesterday"),  # not a time
+    ],
+)
+def test_rejects_malformed_browser_weather(server_refused, break_it):
+    needs = post().json()["needs_weather"]
+    w = browser_weather(needs)
+    w["hourly"] = [dict(h) for h in w["hourly"]]
+    break_it(w)
+    assert post(weather=w).status_code == 400
+
+
+def test_missing_browser_points_report_busy_weather_service(server_refused):
+    needs = post().json()["needs_weather"]
+    w = browser_weather(needs)
+    w["points"], w["hourly"] = w["points"][:5], w["hourly"][:5]
+    resp = post(weather=w)
+    assert resp.status_code == 503
+    assert "busy" in resp.json()["error"]

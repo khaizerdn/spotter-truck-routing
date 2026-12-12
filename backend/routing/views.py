@@ -7,7 +7,7 @@ from rest_framework.response import Response
 
 from .clients import ors
 from .clients.errors import ProviderError
-from .planner import TripRequest, plan_trip
+from .planner import TripRequest, WeatherWindowMismatch, plan_trip
 from .serializers import TripSerializer
 
 GEOCODE_CACHE_S = 24 * 60 * 60
@@ -60,8 +60,16 @@ def routes(request):
         departure=d["departure"],
         load_lb=d["load_lb"],
         spacing_mi=d["spacing_mi"],
+        weather=d.get("weather"),
     )
     try:
+        # Either the plan, or {"needs_weather": ...}: the forecasts the browser
+        # should fetch from Open-Meteo and post back with the same trip.
         return Response(plan_trip(trip))
+    except WeatherWindowMismatch:
+        return Response(
+            {"error": "The forecast hours no longer match this trip. Plan the routes again."},
+            status=status.HTTP_409_CONFLICT,
+        )
     except ProviderError as exc:
         return Response({"error": exc.user_message}, status=exc.status)

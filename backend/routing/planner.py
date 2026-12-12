@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from django.conf import settings
 from django.core.cache import cache
 
 from . import alternatives
@@ -33,9 +34,18 @@ class TripRequest:
     departure: datetime  # timezone-aware
     load_lb: float
     spacing_mi: int
+    # Forecasts fetched by the browser after a `needs_weather` reply (validated
+    # by TripSerializer): {"start", "end", "points": [(lat, lon)], "hourly": [{...}]}.
+    weather: dict | None = None
+
+
+class WeatherWindowMismatch(Exception):
+    """The browser's forecasts cover different hours than this plan needs."""
 
 
 def plan_trip(req: TripRequest) -> dict:
+    """The full plan, or `{"needs_weather": ...}` when the server could not get
+    the forecasts itself and the browser should fetch them (see open_meteo)."""
     route_set = _routes(req.origin, req.destination, req.load_lb)
     timelines = [build_timeline(r.points, r.steps, r.distance_mi) for r in route_set.routes]
     checkpoints = [place_checkpoints(tl, req.spacing_mi) for tl in timelines]
@@ -45,11 +55,26 @@ def plan_trip(req: TripRequest) -> dict:
     longest = max(r.duration_h for r in route_set.routes)
     window_hours = max(HEATMAP_HOURS, math.ceil(longest + (req.departure - depart_hour) / timedelta(hours=1)) + 1)
     weather_points = [cp.point for cps in checkpoints for cp in cps] + [c.center for c in grid.cells]
-    weather = open_meteo.fetch(
-        weather_points,
-        depart_hour,
-        depart_hour + timedelta(hours=window_hours),
-    )
+    window_end = depart_hour + timedelta(hours=window_hours)
+    try:
+        weather = open_meteo.fetch(
+            weather_points,
+            depart_hour,
+            window_end,
+            provided=_browser_series(req.weather, depart_hour, window_end),
+            server_fetch=settings.WEATHER_SOURCE != "browser",
+        )
+    except open_meteo.RateLimited as exc:
+        if req.weather is not None:
+            raise  # the browser already sent forecasts; don't loop
+        return {
+            "needs_weather": {
+                "points": [list(p) for p in exc.missing],
+                "start": _iso(depart_hour),
+                "end": _iso(window_end),
+                "query": open_meteo.browser_query(depart_hour, window_end),
+            }
+        }
 
     routes_out, scores = [], []
     for i, (route, tl, cps) in enumerate(zip(route_set.routes, timelines, checkpoints)):
@@ -91,6 +116,19 @@ def plan_trip(req: TripRequest) -> dict:
         "rules": rules_summary(),
         "warnings": warnings,
         "meta": {"weather_locations": len({open_meteo.snap(p) for p in weather_points})},
+    }
+
+
+def _browser_series(weather: dict | None, start: datetime, end: datetime) -> dict | None:
+    """Series keyed by snapped point from the browser's forecasts, if any."""
+    if weather is None:
+        return None
+    if weather["start"] != start or weather["end"] != end:
+        raise WeatherWindowMismatch()
+    hours = open_meteo.hours_between(start, end) + 1
+    return {
+        open_meteo.snap(tuple(p)): open_meteo.parse_hourly(h, start, hours)
+        for p, h in zip(weather["points"], weather["hourly"])
     }
 
 
